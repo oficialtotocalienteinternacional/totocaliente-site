@@ -21,6 +21,40 @@
       gtag('js', new Date());
 
       gtag('config', 'G-PS60FRKX5W');
+
+      // Medición específica de clics hacia las comunidades oficiales.
+      // GA4 Enhanced Measurement puede seguir registrando el evento genérico "click";
+      // estos eventos separados permiten distinguir Telegram de WhatsApp.
+      document.addEventListener('click', function(event) {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+
+        let destination;
+        try {
+          destination = new URL(link.href, window.location.href);
+        } catch (_) {
+          return;
+        }
+
+        const host = destination.hostname.toLowerCase();
+        let eventName = null;
+        if (host === 't.me' || host === 'telegram.me') {
+          eventName = 'telegram_click';
+        } else if (host === 'whatsapp.com' || host === 'www.whatsapp.com') {
+          eventName = 'whatsapp_click';
+        }
+
+        if (!eventName || typeof window.gtag !== 'function') return;
+
+        window.gtag('event', eventName, {
+          destination_url: destination.href,
+          destination_host: host,
+          destination_label: (link.getAttribute('aria-label') || link.textContent || '').trim().slice(0, 100),
+          destination_type: eventName === 'telegram_click' ? 'telegram' : 'whatsapp',
+          outbound: true
+        });
+      });
+
     </script>
 
     <meta charset="UTF-8">
